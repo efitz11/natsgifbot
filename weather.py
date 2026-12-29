@@ -148,27 +148,44 @@ def get_lat_lon(search):
         result = queries[search]['geometry']['location']
         return (result['lat'], result['lng'], get_readable_location(queries[search]))
     else:  # otherwise use API to find location
-        query = search.replace(' ','+')
-        url = "https://maps.googleapis.com/maps/api/geocode/json?address=" + query + "&key="
-        with open("keys.json",'r') as f:
-            f = json.loads(f.read())
-        for k in f['keys']:
-            if k['name'] == 'google':
-                key = k['key']
-        if key is not None:
-            url = url + key
-            req = Request(url, headers={'User-Agent' : "ubuntu"})
-            s = json.loads(urlopen(req).read().decode("utf-8"))
-            print(s)
-            lat = s['results'][0]['geometry']['location']['lat']
-            lon = s['results'][0]['geometry']['location']['lng']
+        result = geocode(search)
+        if result is None:
+            raise ValueError("couldn't find location: %s" % search)
+        lat = result['geometry']['location']['lat']
+        lon = result['geometry']['location']['lng']
 
-            # cache result
-            queries[search] = s['results'][0]
-            with open(cache, 'w') as f:
-                f.write(json.dumps(queries))
+        # cache result
+        queries[search] = result
+        with open(cache, 'w') as f:
+            f.write(json.dumps(queries))
 
-            return(lat,lon, get_readable_location(s['results'][0]))
+        return (lat, lon, get_readable_location(result))
+
+def geocode(search):
+    """Look up a US place with OpenStreetMap's Nominatim (free, no key; max 1 request/sec).
+    Returns a result shaped like Google's geocoder output so the cache and
+    get_readable_location() keep working, or None if nothing matched."""
+    resp = requests.get("https://nominatim.openstreetmap.org/search",
+                        params={'q': search.replace('+', ' '), 'format': 'jsonv2', 'limit': 1,
+                                'countrycodes': 'us', 'addressdetails': 1},
+                        headers={'User-Agent': 'natsgifbot/1.0'}, timeout=10)
+    resp.raise_for_status()
+    results = resp.json()
+    if not results:
+        return None
+    r = results[0]
+    addr = r.get('address', {})
+    place = next((addr[k] for k in ('city', 'town', 'village', 'hamlet', 'suburb', 'county') if k in addr),
+                 r.get('name') or search)
+    for prefix in ('City of ', 'Town of ', 'Village of '):
+        if place.startswith(prefix):
+            place = place[len(prefix):]
+    state = addr.get('ISO3166-2-lvl4', '').replace('US-', '')
+    components = [{'short_name': place, 'types': ['locality']}]
+    if state:
+        components.append({'short_name': state, 'types': ['administrative_area_level_1']})
+    return {'geometry': {'location': {'lat': float(r['lat']), 'lng': float(r['lon'])}},
+            'address_components': components}
 
 def get_current_metar(airport_code):
     # url = "https://www.aviationweather.gov/adds/dataserver_current/httpparam?dataSource=metars&requestType=retrieve&format=xml&hoursBeforeNow=3&mostRecent=true&stationString=" + airport_code
