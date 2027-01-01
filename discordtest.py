@@ -16,9 +16,8 @@ import odds as oddsmod
 import weather as weathermodule
 import frinkiac, web, tacobell
 import hq as hqmod
-import covid
 
-extensions = ["baseball","sports","reddit","temporary"]
+extensions = ["baseball","sports"]
 
 auth_users = ['efitz11#0']
 hamms_auth_users = auth_users + ['vasolinetigers#3888']
