@@ -35,7 +35,6 @@ patternmasn = re.compile('masn', re.IGNORECASE)
 # patterntwitter = re.compile('https://\btwitter.com/[^/?]+/status/[0-9]+')
 patterntwitter = re.compile(r'(?:https?:\/\/(www\.)?(?:twitter|x)\.com)(\/(?:#!\/)?(\w+)\/status(es)?\/(\d+))')
 patternx = re.compile(r'https://.*\bx.com/([^/?]+)/status/([0-9]+)')
-patternig = re.compile(r"https?://(www\.)?instagram\.com/p/.{11}")
 patternbsky = re.compile(r"https?://(www\.)?bsky\.app/profile/.*/post/.*")
 # patterntwitterstatus = re.compile('https://.*twitter.com/([^/?]+)/status/([0-9]+)')
 masn_time = datetime.now()
@@ -864,9 +863,6 @@ async def odds(ctx, *query):
 async def on_message(message):
     channel = message.channel
     # if message.author == bot.user:
-    if message.author != bot.user:
-        if patternig.search(message.content):
-            await channel.send("embed fixed link: %s" % (re.search(patternig, message.content).group(0).replace("inst", "ddinst")))
         # elif patternbsky.search(message.content):
         #     if len(message.embeds) > 0:
         #         for embed in message.embeds:
@@ -880,7 +876,6 @@ async def on_message(message):
                 #     await message.add_reaction(u"\u2611")
                 # else:
                 #     await message.add_reaction(u"\u274C")
-            return
     if message.content.lower().startswith('bot ') or message.content.lower().startswith("hey alexa "):
         if message.content.lower().startswith('bot'):
             message.content = '!' + message.content[4:]
